@@ -13,17 +13,22 @@ from typing import Any
 from aiohttp import ClientError, ClientSession
 
 from .const import (
+    IMGW_BW_TILE_URL,
     IMGW_HYDRO_URL,
     IMGW_METEO_URL,
+    IMGW_RADAR_CMAX_LIST_URL,
+    IMGW_RADAR_LAT_MAX,
+    IMGW_RADAR_LAT_MIN,
+    IMGW_RADAR_LON_MAX,
+    IMGW_RADAR_LON_MIN,
     IMGW_SYNOP_URL,
-    IMGW_SYNOPTIC_MAP_URL,
     IMGW_WARNINGS_HYDRO_URL,
     IMGW_WARNINGS_METEO_URL,
+    MAX_RADAR_ZOOM,
+    MIN_RADAR_ZOOM,
     NO_WARNING,
     NOMINATIM_REVERSE_URL,
     OPEN_METEO_URL,
-    OSM_TILE_URL,
-    RAINVIEWER_MAPS_URL,
     SYNOP_STATIONS_COORDS,
     VOIVODESHIP_TERYT_PREFIX,
     wmo_code_to_condition,
@@ -722,53 +727,56 @@ class ImgwHomeApiClient:
             daily=daily_list,
         )
 
-    async def async_fetch_synoptic_map(self) -> bytes | None:
-        """Fetch official IMGW-PIB synoptic map PNG."""
-        return await self._get_bytes(IMGW_SYNOPTIC_MAP_URL)
-
-    async def async_fetch_radar_map(self, zoom: int = 7) -> bytes | None:
-        """Fetch OSM base tiles + latest radar overlay tiles and composite PNG."""
-        zoom = max(5, min(9, int(zoom)))
-        radar_host = "https://tilecache.rainviewer.com"
-        radar_path: str | None = None
+    async def async_fetch_radar_map(self, zoom: int = 8) -> bytes | None:
+        """Fetch official IMGW BW basemap + POLRAD CMAX radar PNG centered on Home."""
+        zoom = max(MIN_RADAR_ZOOM, min(MAX_RADAR_ZOOM, int(zoom)))
+        cmax_url: str | None = None
         radar_time_str = ""
 
         try:
-            rv_meta = await self._get_json(RAINVIEWER_MAPS_URL)
-            if isinstance(rv_meta, dict):
-                radar_host = rv_meta.get("host", radar_host)
-                past = (rv_meta.get("radar") or {}).get("past") or []
-                if past:
-                    latest = past[-1]
-                    radar_path = latest.get("path")
-                    ts = latest.get("time")
+            meta = await self._get_json(IMGW_RADAR_CMAX_LIST_URL)
+            if isinstance(meta, dict):
+                items = (meta.get("cmax") or {}).get("list") or []
+                if items:
+                    latest = items[-1]
+                    raw_url = latest.get("url")
+                    if raw_url:
+                        cmax_url = str(raw_url).replace("http://", "https://")
+                    ts = latest.get("date")
                     if ts:
                         dt = datetime.fromtimestamp(int(ts), tz=UTC)
                         radar_time_str = dt.strftime("%Y-%m-%d %H:%M UTC")
         except Exception as err:  # noqa: BLE001
-            _LOGGER.warning("Could not fetch RainViewer metadata: %s", err)
+            _LOGGER.warning("Could not fetch IMGW CMAX radar metadata: %s", err)
 
         fx, fy = _latlon_to_tile_float(self.latitude, self.longitude, zoom)
         cx, cy = int(fx), int(fy)
 
-        # Fetch 3x3 grid of tiles centered on home
-        offsets = [(-1, -1), (0, -1), (1, -1), (-1, 0), (0, 0), (1, 0), (-1, 1), (0, 1), (1, 1)]
-        osm_tasks = [
-            self._get_bytes(OSM_TILE_URL.format(z=zoom, x=cx + dx, y=cy + dy))
-            for dx, dy in offsets
+        # Fetch 3x3 grid of IMGW black-and-white basemap tiles centered on Home
+        offsets = [
+            (-1, -1), (0, -1), (1, -1),
+            (-1, 0), (0, 0), (1, 0),
+            (-1, 1), (0, 1), (1, 1),
         ]
-        radar_tasks = [
+        subdomains = ("a", "b", "c")
+        base_tasks = [
             self._get_bytes(
-                f"{radar_host}{radar_path}/256/{zoom}/{cx + dx}/{cy + dy}/2/1_1.png"
+                IMGW_BW_TILE_URL.format(
+                    s=subdomains[idx % len(subdomains)],
+                    z=zoom,
+                    x=cx + dx,
+                    y=cy + dy,
+                )
             )
-            if radar_path
-            else asyncio.sleep(0, result=None)
-            for dx, dy in offsets
+            for idx, (dx, dy) in enumerate(offsets)
         ]
+        cmax_task = (
+            self._get_bytes(cmax_url) if cmax_url else asyncio.sleep(0, result=None)
+        )
 
-        osm_tiles, radar_tiles = await asyncio.gather(
-            asyncio.gather(*osm_tasks),
-            asyncio.gather(*radar_tasks),
+        base_tiles, cmax_bytes = await asyncio.gather(
+            asyncio.gather(*base_tasks),
+            cmax_task,
         )
 
         # Exact pixel offset of Home inside the 768x768 (3x3 * 256) canvas
@@ -776,12 +784,15 @@ class ImgwHomeApiClient:
         home_px_y = int((1.0 + (fy - cy)) * 256)
 
         return await asyncio.to_thread(
-            _compose_radar_png,
-            list(osm_tiles),
-            list(radar_tiles),
+            _compose_imgw_cmax_png,
+            list(base_tiles),
+            cmax_bytes,
             offsets,
+            cx,
+            cy,
+            zoom,
             (home_px_x, home_px_y),
-            f"Radar opadów | {radar_time_str or 'live'}",
+            f"IMGW-PIB Radar CMAX | {radar_time_str or 'live'}",
         )
 
 
@@ -792,54 +803,88 @@ def _safe_idx(seq: list[Any] | None, idx: int) -> Any:
     return seq[idx]
 
 
-def _compose_radar_png(
-    osm_tiles: list[bytes | None],
-    radar_tiles: list[bytes | None],
+def _compose_imgw_cmax_png(
+    base_tiles: list[bytes | None],
+    cmax_bytes: bytes | None,
     offsets: list[tuple[int, int]],
+    cx: int,
+    cy: int,
+    zoom: int,
     home_xy: tuple[int, int],
     label: str,
 ) -> bytes | None:
-    """Composite 3x3 OSM + radar PNG tiles with Home marker and timestamp."""
+    """Composite 3x3 IMGW BW basemap + EPSG:3857 POLRAD CMAX radar PNG."""
     try:
         from PIL import Image, ImageDraw  # noqa: PLC0415
     except ImportError:
         _LOGGER.warning("Pillow (PIL) is not installed; cannot render radar map")
         return None
 
-    canvas = Image.new("RGBA", (768, 768), (230, 235, 240, 255))
+    canvas = Image.new("RGBA", (768, 768), (242, 244, 247, 255))
 
-    for (dx, dy), base_bytes, rad_bytes in zip(
-        offsets, osm_tiles, radar_tiles, strict=True
-    ):
-        px = (dx + 1) * 256
-        py = (dy + 1) * 256
+    for (dx, dy), base_bytes in zip(offsets, base_tiles, strict=True):
         if base_bytes:
             try:
                 tile_img = Image.open(BytesIO(base_bytes)).convert("RGBA")
-                canvas.paste(tile_img, (px, py))
+                canvas.paste(tile_img, ((dx + 1) * 256, (dy + 1) * 256))
             except Exception:  # noqa: BLE001
                 pass
-        if rad_bytes:
-            try:
-                rad_img = Image.open(BytesIO(rad_bytes)).convert("RGBA")
-                # Soften radar alpha slightly so map roads/cities remain legible
-                r, g, b, a = rad_img.split()
-                a = a.point(lambda v: int(v * 0.72))
-                rad_img = Image.merge("RGBA", (r, g, b, a))
-                canvas.alpha_composite(rad_img, (px, py))
-            except Exception:  # noqa: BLE001
-                pass
+
+    if cmax_bytes:
+        try:
+            rad_img = Image.open(BytesIO(cmax_bytes)).convert("RGBA")
+            rad_w, rad_h = rad_img.size
+
+            # Map IMGW EPSG:3857 radar bounds to Web Mercator world pixel coordinates
+            rad_x_min, rad_y_max = _latlon_to_tile_float(
+                IMGW_RADAR_LAT_MIN, IMGW_RADAR_LON_MIN, zoom
+            )
+            rad_x_max, rad_y_min = _latlon_to_tile_float(
+                IMGW_RADAR_LAT_MAX, IMGW_RADAR_LON_MAX, zoom
+            )
+            rad_px_x0 = rad_x_min * 256.0
+            rad_px_x1 = rad_x_max * 256.0
+            rad_px_y0 = rad_y_min * 256.0
+            rad_px_y1 = rad_y_max * 256.0
+
+            canvas_px_x0 = (cx - 1) * 256.0
+            canvas_px_x1 = (cx + 2) * 256.0
+            canvas_px_y0 = (cy - 1) * 256.0
+            canvas_px_y1 = (cy + 2) * 256.0
+
+            u0 = (canvas_px_x0 - rad_px_x0) / (rad_px_x1 - rad_px_x0) * rad_w
+            u1 = (canvas_px_x1 - rad_px_x0) / (rad_px_x1 - rad_px_x0) * rad_w
+            v0 = (canvas_px_y0 - rad_px_y0) / (rad_px_y1 - rad_px_y0) * rad_h
+            v1 = (canvas_px_y1 - rad_px_y0) / (rad_px_y1 - rad_px_y0) * rad_h
+
+            # Keep sharp radar pixels (matching meteo.imgw.pl/dyn lyr_noresampling)
+            projected = rad_img.transform(
+                (768, 768),
+                Image.Transform.EXTENT,
+                (u0, v0, u1, v1),
+                resample=Image.Resampling.NEAREST,
+            )
+            r, g, b, a = projected.split()
+            a = a.point(lambda v: int(v * 0.80))
+            projected = Image.merge("RGBA", (r, g, b, a))
+            canvas.alpha_composite(projected)
+        except Exception as err:  # noqa: BLE001
+            _LOGGER.warning("Failed to composite IMGW CMAX radar overlay: %s", err)
 
     draw = ImageDraw.Draw(canvas, "RGBA")
     hx, hy = home_xy
-    # Draw pulsing-style home marker (outer ring + white halo + red dot)
-    draw.ellipse((hx - 14, hy - 14, hx + 14, hy + 14), fill=(220, 38, 38, 60), outline=(220, 38, 38, 220), width=2)
+    draw.ellipse(
+        (hx - 14, hy - 14, hx + 14, hy + 14),
+        fill=(220, 38, 38, 55),
+        outline=(220, 38, 38, 230),
+        width=2,
+    )
     draw.ellipse((hx - 7, hy - 7, hx + 7, hy + 7), fill=(255, 255, 255, 255))
     draw.ellipse((hx - 5, hy - 5, hx + 5, hy + 5), fill=(220, 38, 38, 255))
 
-    # Bottom status bar
-    draw.rectangle((0, 740, 768, 768), fill=(15, 23, 42, 190))
-    draw.text((12, 748), label, fill=(255, 255, 255, 240))
+    # Bottom status bar (ASCII only for PIL default font compatibility)
+    draw.rectangle((0, 740, 768, 768), fill=(15, 23, 42, 200))
+    draw.text((12, 748), label, fill=(255, 255, 255, 245))
 
     out = BytesIO()
     canvas.convert("RGB").save(out, format="PNG", optimize=True)

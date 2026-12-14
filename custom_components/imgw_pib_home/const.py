@@ -21,11 +21,11 @@ CONF_UPDATE_INTERVAL = "update_interval"
 # Defaults
 DEFAULT_INCLUDE_HYDRO = True
 DEFAULT_INCLUDE_FORECAST = True
-DEFAULT_RADAR_ZOOM = 7
+DEFAULT_RADAR_ZOOM = 8
 DEFAULT_UPDATE_INTERVAL = 10  # minutes
 
 MIN_RADAR_ZOOM = 5
-MAX_RADAR_ZOOM = 9
+MAX_RADAR_ZOOM = 10
 
 DEFAULT_SCAN_INTERVAL = timedelta(minutes=DEFAULT_UPDATE_INTERVAL)
 RADAR_CACHE_SECONDS = 300
@@ -36,16 +36,18 @@ IMGW_METEO_URL = "https://danepubliczne.imgw.pl/api/data/meteo"
 IMGW_HYDRO_URL = "https://danepubliczne.imgw.pl/api/data/hydro"
 IMGW_WARNINGS_METEO_URL = "https://danepubliczne.imgw.pl/api/data/warningsmeteo"
 IMGW_WARNINGS_HYDRO_URL = "https://danepubliczne.imgw.pl/api/data/warningshydro"
-IMGW_SYNOPTIC_MAP_URL = (
-    "https://meteo.imgw.pl/data/archiwum_map_synoptycznych/mapa_current_00.png"
-)
+
+# Official IMGW-PIB dynamic map basemap (BW) & POLRAD CMAX radar overlay (EPSG:3857)
+IMGW_RADAR_CMAX_LIST_URL = "https://meteo.imgw.pl/api/radars/v1/list/cmax"
+IMGW_BW_TILE_URL = "https://osm{s}.imgw.pl/bw/{z}/{x}/{y}.png"
+# Exact bounds from meteo.imgw.pl/dyn/js/config.js: [[south, west], [north, east]]
+IMGW_RADAR_LAT_MIN = 48.1334
+IMGW_RADAR_LON_MIN = 11.8129
+IMGW_RADAR_LAT_MAX = 56.1865
+IMGW_RADAR_LON_MAX = 25.1576
 
 # Public Open-Meteo (for exact lat/lon forecast & condition icon)
 OPEN_METEO_URL = "https://api.open-meteo.com/v1/forecast"
-
-# Public RainViewer & OpenStreetMap (for live radar map centered on Home)
-RAINVIEWER_MAPS_URL = "https://api.rainviewer.com/public/weather-maps.json"
-OSM_TILE_URL = "https://tile.openstreetmap.org/{z}/{x}/{y}.png"
 
 # Nominatim reverse geocoding (for auto-detecting powiat / województwo)
 NOMINATIM_REVERSE_URL = "https://nominatim.openstreetmap.org/reverse"

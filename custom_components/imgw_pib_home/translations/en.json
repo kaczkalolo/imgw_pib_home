@@ -10,7 +10,7 @@
           "teryt": "County TERYT code (optional, 4 digits e.g. 1806)",
           "include_hydro": "Include hydrological station & warnings",
           "include_forecast": "Include hourly & daily forecast (Open-Meteo)",
-          "radar_zoom": "Radar map zoom level (5 = Poland, 7 = region, 9 = local)"
+          "radar_zoom": "Radar map zoom level (5 = Poland, 8 = region, 10 = local)"
         }
       }
     },
@@ -30,7 +30,7 @@
           "teryt": "County TERYT code (optional, 4 digits)",
           "include_hydro": "Include hydrological station & warnings",
           "include_forecast": "Include hourly & daily forecast (Open-Meteo)",
-          "radar_zoom": "Radar map zoom level (5-9)",
+          "radar_zoom": "Radar map zoom level (5-10)",
           "update_interval": "Update interval (minutes)"
         }
       }
@@ -78,8 +78,7 @@
       "warning_hydro_active": { "name": "Active hydrological warning" }
     },
     "camera": {
-      "radar_map": { "name": "Precipitation radar" },
-      "synoptic_map": { "name": "IMGW synoptic map" }
+      "radar_map": { "name": "IMGW CMAX radar" }
     }
   }
 }

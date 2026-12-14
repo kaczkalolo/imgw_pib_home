@@ -10,7 +10,7 @@
           "teryt": "Kod TERYT powiatu (opcjonalnie, 4 cyfry np. 1806)",
           "include_hydro": "Dołącz stację hydrologiczną i ostrzeżenia hydro",
           "include_forecast": "Dołącz prognozę godzinową i dzienną (Open-Meteo)",
-          "radar_zoom": "Przybliżenie mapy radaru (5 = Polska, 7 = region, 9 = okolica)"
+          "radar_zoom": "Przybliżenie mapy radaru (5 = Polska, 8 = region, 10 = okolica)"
         }
       }
     },
@@ -30,7 +30,7 @@
           "teryt": "Kod TERYT powiatu (opcjonalnie, 4 cyfry)",
           "include_hydro": "Dołącz stację hydrologiczną i ostrzeżenia hydro",
           "include_forecast": "Dołącz prognozę godzinową i dzienną (Open-Meteo)",
-          "radar_zoom": "Przybliżenie mapy radaru (5-9)",
+          "radar_zoom": "Przybliżenie mapy radaru (5-10)",
           "update_interval": "Interwał odświeżania (minuty)"
         }
       }
@@ -78,8 +78,7 @@
       "warning_hydro_active": { "name": "Aktywne ostrzeżenie hydro" }
     },
     "camera": {
-      "radar_map": { "name": "Radar opadów" },
-      "synoptic_map": { "name": "Mapa synoptyczna IMGW" }
+      "radar_map": { "name": "Radar CMAX IMGW" }
     }
   }
 }

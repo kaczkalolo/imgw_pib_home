@@ -74,13 +74,9 @@ async def main() -> None:
                 f"clouds={data.forecast.cloud_coverage}%, hourly={len(data.forecast.hourly)}, daily={len(data.forecast.daily)}"
             )
 
-        radar_png = await client.async_fetch_radar_map(zoom=7)
-        synop_png = await client.async_fetch_synoptic_map()
+        radar_png = await client.async_fetch_radar_map(zoom=8)
         print(
             f"RADAR PNG: {len(radar_png) if radar_png else 0} bytes, magic={radar_png[:8] if radar_png else None}"
-        )
-        print(
-            f"SYNOPTIC MAP PNG: {len(synop_png) if synop_png else 0} bytes, magic={synop_png[:8] if synop_png else None}"
         )
 
 

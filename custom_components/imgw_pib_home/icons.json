@@ -33,8 +33,7 @@
       "warning_hydro_active": { "default": "mdi:home-flood" }
     },
     "camera": {
-      "radar_map": { "default": "mdi:radar" },
-      "synoptic_map": { "default": "mdi:map-legend" }
+      "radar_map": { "default": "mdi:radar" }
     }
   }
 }
