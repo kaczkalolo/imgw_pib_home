@@ -1,0 +1,6 @@
+{
+  "name": "IMGW-PIB Pogoda i Radar (Lokalizacja Domu)",
+  "render_readme": true,
+  "country": "PL",
+  "homeassistant": "2024.6.0"
+}

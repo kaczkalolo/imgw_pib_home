@@ -1,0 +1,85 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "IMGW-PIB Pogoda i Radar (Lokalizacja Domu)",
+        "description": "Wybierz lokalizację domu (domyślnie pobierana z ustawień Home Assistant). Integracja automatycznie znajdzie najbliższą stację meteo (10-min), synoptyczną oraz hydrologiczną IMGW-PIB.",
+        "data": {
+          "location_name": "Nazwa urządzenia / lokalizacji (np. Home lub Dom)",
+          "location": "Lokalizacja (szerokość i długość geograficzna)",
+          "teryt": "Kod TERYT powiatu (opcjonalnie, 4 cyfry np. 1806)",
+          "include_hydro": "Dołącz stację hydrologiczną i ostrzeżenia hydro",
+          "include_forecast": "Dołącz prognozę godzinową i dzienną (Open-Meteo)",
+          "radar_zoom": "Przybliżenie mapy radaru (5 = Polska, 7 = region, 9 = okolica)"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Nie udało się połączyć z API IMGW-PIB.",
+      "unknown": "Wystąpił nieoczekiwany błąd."
+    },
+    "abort": {
+      "already_configured": "Ta lokalizacja jest już skonfigurowana."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Opcje IMGW-PIB Pogoda i Radar",
+        "data": {
+          "teryt": "Kod TERYT powiatu (opcjonalnie, 4 cyfry)",
+          "include_hydro": "Dołącz stację hydrologiczną i ostrzeżenia hydro",
+          "include_forecast": "Dołącz prognozę godzinową i dzienną (Open-Meteo)",
+          "radar_zoom": "Przybliżenie mapy radaru (5-9)",
+          "update_interval": "Interwał odświeżania (minuty)"
+        }
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "meteo_temperature": { "name": "Temperatura powietrza" },
+      "meteo_ground_temperature": { "name": "Temperatura gruntu" },
+      "meteo_humidity": { "name": "Wilgotność" },
+      "meteo_wind_speed": { "name": "Prędkość wiatru" },
+      "meteo_wind_max": { "name": "Prędkość wiatru maks." },
+      "meteo_wind_gust_10min": { "name": "Porywy wiatru (10 min)" },
+      "meteo_wind_direction": { "name": "Kierunek wiatru" },
+      "meteo_precipitation_10min": { "name": "Opad (10 min)" },
+      "meteo_station_distance": { "name": "Odległość stacji meteo" },
+      "synop_pressure": { "name": "Ciśnienie atmosferyczne" },
+      "synop_precipitation_sum": { "name": "Suma opadu dobowego" },
+      "synop_temperature": { "name": "Temperatura synoptyczna" },
+      "synop_humidity": { "name": "Wilgotność synoptyczna" },
+      "synop_wind_speed": { "name": "Wiatr synoptyczny" },
+      "synop_wind_direction": { "name": "Kierunek wiatru synop." },
+      "synop_station_distance": { "name": "Odległość stacji synop." },
+      "warning_meteo": { "name": "Ostrzeżenie meteorologiczne" },
+      "warning_meteo_level": { "name": "Stopień ostrzeżenia meteo" },
+      "hydro_water_level": { "name": "Stan wody" },
+      "hydro_water_level_status": {
+        "name": "Status stanu wody",
+        "state": {
+          "normal": "Normalny",
+          "warning": "Ostrzegawczy",
+          "alarm": "Alarmowy",
+          "unknown": "Nieznany"
+        }
+      },
+      "hydro_water_flow": { "name": "Przepływ wody" },
+      "hydro_water_temperature": { "name": "Temperatura wody" },
+      "hydro_ice_phenomenon": { "name": "Zjawisko lodowe" },
+      "hydro_overgrowth_phenomenon": { "name": "Zjawisko zarastania" },
+      "warning_hydro": { "name": "Ostrzeżenie hydrologiczne" },
+      "warning_hydro_level": { "name": "Stopień ostrzeżenia hydro" }
+    },
+    "binary_sensor": {
+      "warning_meteo_active": { "name": "Aktywne ostrzeżenie meteo" },
+      "warning_hydro_active": { "name": "Aktywne ostrzeżenie hydro" }
+    },
+    "camera": {
+      "radar_map": { "name": "Radar opadów" },
+      "synoptic_map": { "name": "Mapa synoptyczna IMGW" }
+    }
+  }
+}

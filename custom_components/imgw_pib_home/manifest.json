@@ -1,0 +1,13 @@
+{
+  "domain": "imgw_pib_home",
+  "name": "IMGW-PIB Pogoda i Radar",
+  "codeowners": [],
+  "config_flow": true,
+  "documentation": "https://danepubliczne.imgw.pl/pl/apiinfo",
+  "integration_type": "service",
+  "iot_class": "cloud_polling",
+  "requirements": [
+    "Pillow>=10.0.0"
+  ],
+  "version": "1.0.0"
+}

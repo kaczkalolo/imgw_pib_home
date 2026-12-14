@@ -1,0 +1,40 @@
+{
+  "entity": {
+    "sensor": {
+      "meteo_temperature": { "default": "mdi:thermometer" },
+      "meteo_ground_temperature": { "default": "mdi:thermometer-chevron-down" },
+      "meteo_humidity": { "default": "mdi:water-percent" },
+      "meteo_wind_speed": { "default": "mdi:weather-windy" },
+      "meteo_wind_max": { "default": "mdi:weather-windy-variant" },
+      "meteo_wind_gust_10min": { "default": "mdi:windsock" },
+      "meteo_wind_direction": { "default": "mdi:compass-outline" },
+      "meteo_precipitation_10min": { "default": "mdi:weather-rainy" },
+      "meteo_station_distance": { "default": "mdi:map-marker-distance" },
+      "synop_pressure": { "default": "mdi:gauge" },
+      "synop_precipitation_sum": { "default": "mdi:water" },
+      "synop_temperature": { "default": "mdi:thermometer" },
+      "synop_humidity": { "default": "mdi:water-percent" },
+      "synop_wind_speed": { "default": "mdi:weather-windy" },
+      "synop_wind_direction": { "default": "mdi:compass-outline" },
+      "synop_station_distance": { "default": "mdi:map-marker-distance" },
+      "warning_meteo": { "default": "mdi:weather-lightning-rainy" },
+      "warning_meteo_level": { "default": "mdi:alert-octagon" },
+      "hydro_water_level": { "default": "mdi:waves-arrow-up" },
+      "hydro_water_level_status": { "default": "mdi:home-flood" },
+      "hydro_water_flow": { "default": "mdi:waves" },
+      "hydro_water_temperature": { "default": "mdi:coolant-temperature" },
+      "hydro_ice_phenomenon": { "default": "mdi:snowflake-alert" },
+      "hydro_overgrowth_phenomenon": { "default": "mdi:sprout" },
+      "warning_hydro": { "default": "mdi:home-flood" },
+      "warning_hydro_level": { "default": "mdi:alert" }
+    },
+    "binary_sensor": {
+      "warning_meteo_active": { "default": "mdi:weather-lightning" },
+      "warning_hydro_active": { "default": "mdi:home-flood" }
+    },
+    "camera": {
+      "radar_map": { "default": "mdi:radar" },
+      "synoptic_map": { "default": "mdi:map-legend" }
+    }
+  }
+}
